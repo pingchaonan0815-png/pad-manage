@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校平板借还管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            padding: 15px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                flex-direction: row;
+            }
+            .form-box {
+                min-width: 300px;
+            }
+        }
+
+        /* 借用表单区域 */
+        .form-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .form-box h2 {
+            color: #34495e;
+            margin-bottom: 15px;
+            font-size: 18px;
+            border-left: 4px solid #3498db;
+            padding-left: 10px;
+        }
+
+        .form-item {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        /* 平板选择区域 - 触屏友好版 */
+        .pad-select-group {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .pad-checkbox {
+            display: none;
+        }
+
+        .pad-label {
+            display: block;
+            padding: 8px 5px;
+            background: #eee;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* 选中后的高亮颜色（蓝色） */
+        .pad-checkbox:checked + .pad-label {
+            background: #3498db !important;
+            color: white !important;
+            font-weight: bold;
+        }
+
+        /* 空闲平板样式 */
+        .pad-checkbox.free + .pad-label {
+            background: #2ecc71;
+            color: white;
+        }
+
+        /* 已借出平板样式 */
+        .pad-checkbox.lent + .pad-label {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .return-btn {
+            background-color: #e74c3c;
+        }
+
+        .return-btn:hover {
+            background-color: #c0392b;
+        }
+
+        /* 平板状态展示区域 */
+        .status-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .status-box h2 {
+            color: #34495e;
+            margin-bottom: 0;
+            font-size: 18px;
+            border-left: 4px solid #2ecc71;
+            padding-left: 10px;
+        }
+
+        .pad-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        @media (min-width: 500px) {
+            .pad-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+        }
+
+        .pad-item {
+            padding: 10px 5px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* 空闲：绿色 */
+        .free {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        /* 已借出：橙色 */
+        .lent {
+            background-color: #f39c12;
+            color: white;
+        }
+
+        /* 借出清单样式 */
+        .borrow-record {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .borrow-record p {
+            color: #2c3e50;
+            margin: 4px 0;
+        }
+
+        /* 详情弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 350px;
+        }
+
+        .modal-content p {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <h1 class="title">学校平板借还管理系统</h1>
+
+    <div class="container">
+        <!-- 左侧：借用表单 -->
+        <div class="form-box">
+            <h2>平板借用申请</h2>
+            <div class="form-item">
+                <label>借用人姓名</label>
+                <input type="text" id="userName" placeholder="请输入您的姓名" required>
+            </div>
+            
+            <div class="form-item">
+                <label>选择平板（点击直接勾选）</label>
+                <div class="pad-select-group" id="padCheckGroup"></div>
+            </div>
+
+            <div class="form-item">
+                <label>借用日期</label>
+                <input type="date" id="borrowDate" required>
+            </div>
+            <div class="form-item">
+                <label>计划归还日期</label>
+                <input type="date" id="returnDate" required>
+            </div>
+            <button class="btn" onclick="borrowPad()">批量提交借用</button>
+            <button class="btn return-btn" onclick="returnPad()">批量归还平板</button>
+        </div>
+
+        <!-- 右侧：平板状态 + 借出清单 -->
+        <div class="status-box">
+            <h2>平板使用状态</h2>
+            <div class="pad-grid" id="padList"></div>
+            
+            <div>
+                <h2>当前借出清单</h2>
+                <div class="borrow-record" id="borrowRecord"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <h3 id="modalTitle"></h3>
+            <p id="modalDetail"></p>
+            <button class="btn" onclick="closeModal()">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        // 初始化平板数据：共30台
+        const totalPads = 30;
+        let padData = [];
+
+        // 页面加载时初始化
+        window.onload = function() {
+            initPadData();
+            renderPadCheckList();
+            renderPadStatus();
+            updateBorrowRecord();
+        };
+
+        // 初始化平板信息（本地存储）
+        function initPadData() {
+            const localData = localStorage.getItem("padBorrowData");
+            if (localData) {
+                padData = JSON.parse(localData);
+            } else {
+                // 初始：所有平板空闲
+                for (let i = 1; i <= totalPads; i++) {
+                    padData.push({
+                        number: i,
+                        status: "free", // free / lent
+                        userName: "",
+                        borrowDate: "",
+                        returnDate: ""
+                    });
+                }
+                saveData();
+            }
+        }
+
+        // 保存数据到本地
+        function saveData() {
+            localStorage.setItem("padBorrowData", JSON.stringify(padData));
+        }
+
+        // 渲染触屏友好的勾选选择框（全部可点，不禁用）
+        function renderPadCheckList() {
+            const group = document.getElementById("padCheckGroup");
+            group.innerHTML = '';
+            padData.forEach(pad => {
+                const id = `pad_${pad.number}`;
+                const item = document.createElement("div");
+
+                item.innerHTML = `
+                    <input type="checkbox" class="pad-checkbox ${pad.status}" id="${id}" value="${pad.number}">
+                    <label class="pad-label" for="${id}">${pad.number}</label>
+                `;
+                group.appendChild(item);
+            });
+        }
+
+        // 渲染平板状态面板
+        function renderPadStatus() {
+            const grid = document.getElementById("padList");
+            grid.innerHTML = "";
+            padData.forEach(pad => {
+                const div = document.createElement("div");
+                div.className = `pad-item ${pad.status}`;
+                div.textContent = `平板 ${pad.number}`;
+                div.onclick = () => showPadDetail(pad);
+                grid.appendChild(div);
+            });
+        }
+
+        // 更新右侧借出清单
+        function updateBorrowRecord() {
+            const recordBox = document.getElementById("borrowRecord");
+            recordBox.innerHTML = "";
+
+            const userMap = {};
+            padData.forEach(pad => {
+                if (pad.status === "lent" && pad.userName) {
+                    if (!userMap[pad.userName]) userMap[pad.userName] = [];
+                    userMap[pad.userName].push(pad.number);
+                }
+            });
+
+            const userList = Object.keys(userMap);
+            if (userList.length === 0) {
+                recordBox.innerHTML = "<p>暂无平板借出</p>";
+                return;
+            }
+
+            let html = "";
+            userList.forEach(userName => {
+                const pads = userMap[userName].sort((a, b) => a - b);
+                html += `<p><strong>${userName}</strong> 借了：平板${pads.join('、')}</p>`;
+            });
+            recordBox.innerHTML = html;
+        }
+
+        // 获取选中的平板
+        function getSelectedPads() {
+            const checkboxes = document.querySelectorAll('.pad-checkbox:checked');
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
+        // 批量借用平板（只能借空闲）
+        function borrowPad() {
+            const name = document.getElementById("userName").value.trim();
+            const borrowDate = document.getElementById("borrowDate").value;
+            const returnDate = document.getElementById("returnDate").value;
+            const selectedPads = getSelectedPads();
+
+            if (!name || selectedPads.length === 0 || !borrowDate || !returnDate) {
+                alert("请填写完整信息并选择平板！");
+                return;
+            }
+
+            let successCount = 0;
+            selectedPads.forEach(padNum => {
+                const index = padData.findIndex(p => p.number == padNum);
+                if (index !== -1 && padData[index].status === "free") {
+                    padData[index] = {
+                        number: parseInt(padNum),
+                        status: "lent",
+                        userName: name,
+                        borrowDate: borrowDate,
+                        returnDate: returnDate
+                    };
+                    successCount++;
+                }
+            });
+
+            saveData();
+            renderPadCheckList();
+            renderPadStatus();
+            updateBorrowRecord();
+            alert(`批量借用成功！共借用 ${successCount} 台平板`);
+        }
+
+        // 批量归还平板（只能还已借出）
+        function returnPad() {
+            const selectedPads = getSelectedPads();
+            if (selectedPads.length === 0) {
+                alert("请选择要归还的平板！");
+                return;
+            }
+
+            let successCount = 0;
+            selectedPads.forEach(padNum => {
+                const index = padData.findIndex(p => p.number == padNum);
+                if (index !== -1 && padData[index].status === "lent") {
+                    padData[index] = {
+                        number: parseInt(padNum),
+                        status: "free",
+                        userName: "",
+                        borrowDate: "",
+                        returnDate: ""
+                    };
+                    successCount++;
+                }
+            });
+
+            saveData();
+            renderPadCheckList();
+            renderPadStatus();
+            updateBorrowRecord();
+            alert(`批量归还成功！共归还 ${successCount} 台平板`);
+        }
+
+        // 查看平板详情
+        function showPadDetail(pad) {
+            const modal = document.getElementById("detailModal");
+            const title = document.getElementById("modalTitle");
+            const detail = document.getElementById("modalDetail");
+
+            title.textContent = `平板 ${pad.number} 详情`;
+            if (pad.status === "free") {
+                detail.textContent = "状态：空闲，可借用";
+            } else {
+                detail.textContent = `状态：已借出
+借用人：${pad.userName}
+借用日期：${pad.borrowDate}
+计划归还：${pad.returnDate}`;
+            }
+            modal.style.display = "flex";
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById("detailModal").style.display = "none";
+        }
+    </script>
+</body>
+</html>
